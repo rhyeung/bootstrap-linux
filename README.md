@@ -16,6 +16,7 @@ Supports both `x86_64` and `aarch64` architectures.
 - **Bitwarden CLI (`bw`)**: Latest OSS variant with pre-configured server endpoint
 - **Betterleaks**: Automated git pre-commit secret detection
 - **Lazygit**: Terminal UI for git commands
+- **Delta (`git-delta`)**: Syntax-highlighting pager for git, diff, and grep output (installed via `.deb`)
 - **Tree-sitter CLI**: Architecture-compatible parser generator binary
 - **Neovim**: Latest release binary tarball
 

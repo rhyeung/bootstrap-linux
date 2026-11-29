@@ -5,6 +5,7 @@
 # - Bitwarden CLI (bw) [OSS variant]
 # - Betterleaks
 # - Lazygit
+# - Delta (git-delta)
 # - Neovim (nvim)
 #
 # Base APT packages:
@@ -29,12 +30,14 @@ case "$ARCH" in
         BW_ARCH_SUFFIX=""
         BL_ARCH="x64"
         LG_ARCH="x86_64"
+        DELTA_ARCH="amd64"
         NV_ARCH="x86_64"
         ;;
     aarch64|arm64)
         BW_ARCH_SUFFIX="-arm64"
         BL_ARCH="arm64"
         LG_ARCH="arm64"
+        DELTA_ARCH="arm64"
         NV_ARCH="arm64"
         ;;
     *)
@@ -58,7 +61,7 @@ esac
 echo ""
 
 # 2. Base APT Packages (includes openssh-client, ripgrep, build-essential & clipboard utilities)
-echo "==> [1/5] Installing base packages via APT..."
+echo "==> [1/6] Installing base packages via APT..."
 sudo apt-get update -y
 sudo apt-get install -y --no-install-recommends \
     build-essential \
@@ -98,7 +101,7 @@ if ! command -v fzf >/dev/null 2>&1 || [ "$(printf '%s\n' "0.63.0" "$(fzf --vers
 fi
 
 # 3. Bitwarden CLI (Latest OSS Variant)
-echo "==> [2/5] Installing Bitwarden CLI (bw - OSS variant)..."
+echo "==> [2/6] Installing Bitwarden CLI (bw - OSS variant)..."
 if ! command -v bw >/dev/null 2>&1; then
     BW_ASSET_URL=$(curl -sL "https://api.github.com/repos/bitwarden/clients/releases?per_page=100" | jq -r --arg suffix "$BW_ARCH_SUFFIX" '
         try (
@@ -125,7 +128,7 @@ fi
 bw config server "https://vaultwarden.cosmicrocks.dedyn.io" >/dev/null || true
 
 # 4. Betterleaks (Latest Dynamic Release)
-echo "==> [3/5] Installing Betterleaks..."
+echo "==> [3/6] Installing Betterleaks..."
 if ! command -v betterleaks >/dev/null 2>&1; then
     BL_ASSET_URL=$(curl -sL https://api.github.com/repos/betterleaks/betterleaks/releases/latest | jq -r --arg arch "$BL_ARCH" '
         try (.assets[] | select(.name | test("linux_" + $arch + "\\.tar\\.gz$"; "i")) | .browser_download_url) catch empty
@@ -146,7 +149,7 @@ else
 fi
 
 # 5. Lazygit (Latest Dynamic Release)
-echo "==> [4/5] Installing Lazygit..."
+echo "==> [4/6] Installing Lazygit..."
 if ! command -v lazygit >/dev/null 2>&1; then
     LG_ASSET_URL=$(curl -sL https://api.github.com/repos/jesseduffield/lazygit/releases/latest | jq -r --arg arch "$LG_ARCH" '
         try (.assets[] | select(.name | test("linux_" + $arch + "\\.tar\\.gz$"; "i")) | .browser_download_url) catch empty
@@ -166,7 +169,26 @@ else
     echo "    lazygit is already installed."
 fi
 
-# 6. Tree-sitter CLI
+# 6. Delta (Latest Dynamic Deb Release)
+echo "==> [5/6] Installing Delta (git-delta)..."
+if ! command -v delta >/dev/null 2>&1; then
+    DELTA_ASSET_URL=$(curl -sL https://api.github.com/repos/dandavison/delta/releases/latest | jq -r --arg arch "$DELTA_ARCH" '
+        try (.assets[] | select(.name | test("^git-delta_[0-9.]+_" + $arch + "\\.deb$")) | .browser_download_url) catch empty
+    ')
+    if [ -z "$DELTA_ASSET_URL" ] || [ "$DELTA_ASSET_URL" = "null" ]; then
+        echo "Error: Could not resolve latest Delta deb download URL." >&2
+        exit 1
+    fi
+    echo "    Downloading latest Delta deb: $DELTA_ASSET_URL"
+    curl -sLo /tmp/git-delta.deb "$DELTA_ASSET_URL"
+    sudo dpkg -i /tmp/git-delta.deb || sudo apt-get install -f -y
+    rm -f /tmp/git-delta.deb
+    echo "    delta installed successfully."
+else
+    echo "    delta is already installed."
+fi
+
+# 7. Tree-sitter CLI
 echo "==> Installing Tree-sitter CLI..."
 if ! command -v tree-sitter >/dev/null 2>&1; then
     # Check if tree-sitter-cli is available via APT (e.g. newer Debian/Ubuntu releases)
@@ -186,8 +208,8 @@ else
     echo "    tree-sitter is already installed."
 fi
 
-# 7. Neovim (Direct Release Redirect)
-echo "==> [5/5] Installing Neovim..."
+# 8. Neovim (Direct Release Redirect)
+echo "==> [6/6] Installing Neovim..."
 if ! command -v nvim >/dev/null 2>&1; then
     NV_ASSET_URL="https://github.com/neovim/neovim/releases/latest/download/nvim-linux-${NV_ARCH}.tar.gz"
     echo "    Downloading Neovim from direct release redirect: $NV_ASSET_URL"
